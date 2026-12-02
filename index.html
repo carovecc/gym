@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gym</title>
+<meta name="theme-color" content="#FF5CA8">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Gym">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Figtree:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: phone-first gym companion. Week strip + day chips on top; each day is a stack of block cards; every exercise row has its own log inputs */
+:root {
+  --bg: #f4f6f5;
+  --surface: #ffffff;
+  --surface-2: #eef2f0;
+  --ink: #18201d;
+  --muted: #5b6863;
+  --line: #dde4e0;
+  --accent: #0e7a64;
+  --accent-ink: #ffffff;
+  --accent-soft: #dcefe9;
+  --sup: #0e7a64; --sup-soft: #dcefe9;
+  --pier: #4a4fc9; --pier-soft: #e4e5fa;
+  --card: #b4570b; --card-soft: #fbe9d7;
+  --libre: #5d7a17; --libre-soft: #e9f1d6;
+  --ok: #1f7a43; --ok-soft: #dcf1e3;
+  --warn: #9a5b00; --warn-soft: #fbecd2;
+  --display: "Bricolage Grotesque", "Trebuchet MS", sans-serif;
+  --body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) {
+  --bg: #121715; --surface: #1a211e; --surface-2: #222b27; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2e3833;
+  --accent: #4cc7a6; --accent-ink: #0f1513; --accent-soft: #1d3a32;
+  --sup: #4cc7a6; --sup-soft: #1d3a32; --pier: #9ea2ff; --pier-soft: #282a4d;
+  --card: #f0a35c; --card-soft: #3d2a17; --libre: #b5d168; --libre-soft: #2b3417;
+  --ok: #7fd19c; --ok-soft: #1c3326; --warn: #f0b860; --warn-soft: #3a2c16; color-scheme: dark } }
+:root[data-theme="dark"] {
+  --bg: #121715; --surface: #1a211e; --surface-2: #222b27; --ink: #e8eeeb; --muted: #9aa8a2; --line: #2e3833;
+  --accent: #4cc7a6; --accent-ink: #0f1513; --accent-soft: #1d3a32;
+  --sup: #4cc7a6; --sup-soft: #1d3a32; --pier: #9ea2ff; --pier-soft: #282a4d;
+  --card: #f0a35c; --card-soft: #3d2a17; --libre: #b5d168; --libre-soft: #2b3417;
+  --ok: #7fd19c; --ok-soft: #1c3326; --warn: #f0b860; --warn-soft: #3a2c16; color-scheme: dark }
+
+body { margin: 0; -webkit-text-size-adjust: 100%; background: var(--bg); color: var(--ink); font-family: var(--body); font-size: 15px; line-height: 1.45; }
+.wrap { max-width: 720px; margin: 0 auto; padding-top: max(18px, env(safe-area-inset-top, 0px)); padding-bottom: max(56px, env(safe-area-inset-bottom, 0px));
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+header { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; flex-wrap: wrap; }
+h1 { font-family: var(--display); font-weight: 800; font-size: 1.9rem; letter-spacing: -.01em; margin: 0; }
+.sync { font-size: .78rem; color: var(--muted); }
+.sub { color: var(--muted); margin: 4px 0 14px; }
+
+.strip { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; scrollbar-width: thin; }
+.strip button { flex: 0 0 auto; font: inherit; border: 1px solid var(--line); background: var(--surface); color: var(--ink);
+  border-radius: 12px; padding: 6px 10px; cursor: pointer; line-height: 1.15; text-align: left; }
+.strip .n { display: block; font-weight: 700; }
+.strip .d { font-size: .72rem; color: var(--muted); }
+.strip button[aria-selected="true"] { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+.strip button[aria-selected="true"] .d { color: var(--bg); opacity: .8; }
+.days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+.days button { font: 600 .85rem/1.1 var(--body); border: 0; border-radius: 12px; padding: 9px 2px 8px; cursor: pointer;
+  background: var(--surface); color: var(--ink); display: grid; gap: 4px; justify-items: center; }
+.days .dot { width: 8px; height: 8px; border-radius: 50%; }
+.days button[aria-selected="true"] { outline: 2px solid var(--ink); }
+button:focus-visible, input:focus-visible, summary:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.extra-btn { width: 100%; margin-top: 6px; font: 600 .88rem/1.2 var(--body); border: 1px dashed var(--card); background: var(--card-soft); color: var(--ink); border-radius: 12px; padding: 10px; cursor: pointer; }
+.extra-btn[aria-pressed="true"] { outline: 2px solid var(--ink); border-style: solid; }
+.banner { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); color: var(--ink); font-size: .9rem; }
+.banner b { color: var(--warn); }
+
+.dayhead { margin: 20px 0 10px; display: grid; gap: 4px; }
+.kicker { font-size: .75rem; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; }
+.dayhead h2 { font-family: var(--display); font-weight: 800; font-size: 1.6rem; line-height: 1.1; margin: 0; text-wrap: balance; }
+.dayhead p { margin: 0; color: var(--muted); }
+
+.block { background: var(--surface); border-radius: 16px; padding: 14px; margin-top: 12px; border: 1px solid var(--line); }
+.block-h { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 10px; flex-wrap: wrap; }
+.block h3 { margin: 0; font-size: 1.05rem; font-weight: 700; }
+.fmt { font-size: .8rem; font-weight: 600; padding: 3px 9px; border-radius: 99px; background: var(--surface-2); color: var(--muted); }
+.block .note { color: var(--muted); font-size: .88rem; margin: 6px 0 0; }
+.ex { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; border-top: 1px solid var(--line); align-items: center; }
+.block-h + .ex, .note + .ex { margin-top: 8px; }
+.ex-name { font-weight: 600; }
+.ex-name a { color: inherit; text-decoration: none; border-bottom: 2px solid var(--accent-soft); }
+.ex-name a::after { content: " ▶"; color: var(--accent); font-size: .8em; }
+.ex-rx { font-size: .84rem; color: var(--muted); font-variant-numeric: tabular-nums; }
+.ex-alt { font-size: .8rem; color: var(--muted); }
+.ex-alt a { color: var(--accent); }
+.inputs { display: flex; gap: 6px; }
+.inputs label { display: grid; gap: 2px; font-size: .68rem; color: var(--muted); text-transform: uppercase; letter-spacing: .05em; text-align: center; }
+.inputs input { width: 64px; box-sizing: border-box; font: 700 1.05rem/1.2 var(--body); font-variant-numeric: tabular-nums; text-align: center;
+  padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); }
+.foot { grid-column: 1 / -1; display: flex; flex-wrap: wrap; gap: 6px 10px; align-items: center; font-size: .8rem; color: var(--muted); }
+.chip { font-weight: 600; font-size: .76rem; padding: 2px 8px; border-radius: 99px; }
+.chip.ok { background: var(--ok-soft); color: var(--ok); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.same { background: var(--accent-soft); color: var(--accent); }
+.step-n { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--surface-2); font-size: .78rem; font-weight: 700; margin-right: 6px; }
+ul.opts { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+details { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 12px 14px; margin-top: 16px; }
+summary { cursor: pointer; font-weight: 700; }
+details ul { margin: 8px 0 0; padding-left: 18px; display: grid; gap: 6px; }
+.err { color: var(--warn); font-size: .85rem; margin-top: 10px; }
+.ev { margin-top: 12px; padding: 10px 12px; border-radius: 12px; background: var(--warn-soft); border-left: 4px solid var(--warn); font-size: .92rem; }
+.ev b { color: var(--warn); }
+.days .evdot { width: 8px; height: 8px; border-radius: 50%; background: var(--warn); }
+.days .dots { display: flex; gap: 3px; }
+.habits { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.habit { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 10px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.habit span { font-weight: 600; font-size: .9rem; }
+.habit small { display: block; color: var(--muted); font-weight: 400; font-size: .75rem; }
+.habit input[type="checkbox"] { width: 26px; height: 26px; accent-color: var(--accent); }
+.habit input[inputmode] { width: 84px; box-sizing: border-box; font: 700 1rem/1.2 var(--body); text-align: center; padding: 8px 4px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); font-variant-numeric: tabular-nums; }
+@media (max-width: 420px) { .inputs input { width: 56px; } .days button { font-size: .78rem; } }
+.tools { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.tools button, .tools label { font: 600 .88rem/1.2 var(--body); border: 1px solid var(--line); background: var(--surface-2); color: var(--ink); border-radius: 10px; padding: 9px 12px; cursor: pointer; }
+.tools input { display: none; }
+.ok-msg { color: var(--ok); font-size: .85rem; margin: 8px 0 0; }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1>Plan de gimnasio</h1>
+    <span class="sync" id="sync">Guardado en el celu</span>
+  </header>
+  <p class="sub">Elegí la semana y el día. Anotá el peso de cada ejercicio (y en los de fuerza, las repeticiones de tu mejor serie): se guarda solo.</p>
+  <nav class="strip" id="weeks" role="tablist" aria-label="Semana"></nav>
+  <nav class="days" id="days" role="tablist" aria-label="Día"></nav>
+  <button type="button" class="extra-btn" id="extraBtn">Extras · circuitos y camino a la dominada</button>
+  <div id="banner"></div>
+  <main id="view"></main>
+  <details>
+    <summary>Cómo progresar y cuidados por la cirugía</summary>
+    <ul>
+      <li><b>Fuerza (doble progresión):</b> mismo peso hasta completar el máximo de repeticiones en todas las series. Recién ahí subí: 5 kg en sentadilla, peso muerto, hip thrust y prensa; 2,5 kg en el resto.</li>
+      <li><b>Funcional del miércoles:</b> cuando las 3 rondas te salen con buena técnica y te sobra aire, subí 1 o 2 kg.</li>
+      <li><b>Explosivos:</b> quedate en un peso que puedas mover rápido y con técnica; no hace falta subirlo.</li>
+      <li><b>Descarga:</b> las semanas 4 y 8, mismo peso y la mitad de las series.</li>
+      <li><b>Saltos y burpees, solo con el alta para impacto.</b> Mientras tanto, usá la versión sin salto que figura debajo de cada ejercicio.</li>
+      <li><b>Siempre:</b> exhalá al hacer fuerza, sin aguantar el aire, y cuello neutro. Pará si sentís tirantez en la cicatriz o cambios en la voz.</li>
+    </ul>
+  </details>
+  <details>
+    <summary>Respaldo de tus registros</summary>
+    <p class="note" style="margin:8px 0 0;color:var(--muted)">Todo se guarda solo en este celu. Cada tanto descargá un respaldo y guardalo en Archivos o mandátelo por mail: si borrás la app, con ese archivo recuperás todo.</p>
+    <div class="tools">
+      <button type="button" id="exportBtn">Descargar respaldo</button>
+      <label>Cargar respaldo<input type="file" id="importIn" accept=".json,application/json"></label>
+    </div>
+    <p class="ok-msg" id="bkMsg" hidden></p>
+  </details>
+  <p class="err" id="err" hidden></p>
+</div>
+
+<script>
+const WEEKS = [
+  ["2026-10-26","26 oct"],["2026-11-02","2 nov"],["2026-11-09","9 nov"],["2026-11-16","16 nov",1],
+  ["2026-11-23","23 nov"],["2026-11-30","30 nov"],["2026-12-07","7 dic"],["2026-12-14","14 dic",1]
+].map(([id,d,deload],i) => ({ id, d, n: "S" + (i+1), deload: !!deload }));
+
+const YT = id => "https://www.youtube.com/watch?v=" + id;
+// input: "kr" kg+reps (fuerza, with min/max), "kg" kg only, "r" reps only, "v" value (seg/reps), "" none
+const DOMINADA = (p) => ({ title: "Camino a la dominada", fmt: "6–8 min", note: "Sin alta: pasos 1 y 3. Con alta: sumá el 2 y después las negativas. Anotá segundos o repeticiones del paso que hiciste.", items: [
+  { id: p+"dh", n: "1 · Dead hang", v: YT("lR6fl7q2C5k"), rx: "Meta 3 × 30 seg · hombros activos, sin balanceo", in: "v", u: "seg" },
+  { id: p+"esc", n: "2 · Dominadas escapulares", v: YT("Bv6N_ddOFSA"), rx: "Meta 3 × 8 · sin doblar los codos", in: "v", u: "reps" },
+  { id: p+"inv", n: "3 · Remo invertido", v: YT("Qnf19U2GPUA"), rx: "Meta 3 × 10 · cuerpo recto", in: "v", u: "reps" },
+  { id: p+"neg", n: "4 · Negativas", rx: "Meta 4 × 5 · bajás en 3 a 5 segundos", in: "v", u: "reps" },
+  { id: p+"ban", n: "5 · Asistidas con banda", v: YT("vlZelC0EGi0"), rx: "Meta 3 × 6 · de la banda gruesa a la fina", in: "v", u: "reps" },
+  { id: p+"remo", n: "Remo sentada en polea", v: YT("nwdptbhYjTw"), rx: "3 × 10–12 · ref. 30 kg", in: "kr", min: 10, max: 12 },
+]});
+const EXPL_NOTE = r => `Los 4 seguidos son 1 ronda: 30 segundos de trabajo y 10 de descanso. ${r} rondas, con 30 segundos de pausa entre rondas (unos ${r === 4 ? 12 : 15} min).`;
+
+const WALK = { title: "Caminata · entrada en calor", note: "Es tu entrada en calor. Antes del primer ejercicio, hacé 1 serie liviana.", items: [ { n: "Caminata", rx: "15–20 min a ritmo rápido · cinta con algo de inclinación o afuera" } ] };
+const ABS = { title: "Para cerrar · Abdominales", fmt: "40\" / 20\" · 2 rondas", note: "Unos 8 minutos. Mentón metido y sin tirar del cuello.", items: [
+  { n: "Rodillo", rx: "Hasta donde controles sin arquear la espalda" },
+  { n: "Dead bug", rx: "Brazo y pierna contrarios, lento" },
+  { n: "Plancha lateral", rx: "20 segundos por lado" },
+  { n: "Elevación de piernas", rx: "La zona lumbar pegada al piso" } ] };
+// Pecho day: grip is fresh there (back day already loads it), so the hanging work goes here
+const ABS_HANG = { title: "Para cerrar · Abdominales colgada", fmt: "40\" / 20\" · 2 rondas", note: "Unos 8 minutos. Sin balancearte: subís con el abdomen, no con impulso.", items: [
+  { n: "Elevación de rodillas colgada", rx: "En la barra o en las paralelas con apoyo de antebrazos · rodillas al pecho, bajás lento", alt: ["Cuando te salga fácil: piernas estiradas"] },
+  { n: "Rodillo", rx: "Hasta donde controles sin arquear la espalda" },
+  { n: "Dead bug", rx: "Brazo y pierna contrarios, lento" },
+  { n: "Plancha lateral", rx: "20 segundos por lado" } ] };
+// Extras: circuits moved out of the upper-body days; ids kept so past logs still show
+const EXTRA = { id: "extra", type: "card", kicker: "Opcional", title: "Extras para los días con ganas", sub: "Sumalos después de la caminata o hacé uno suelto. No son obligatorios.", blocks: [
+  { title: "Explosivo A", fmt: "30\" / 10\" · 4 rondas", note: EXPL_NOTE(4), items: [
+    { id: "lun.swing", n: "Swing a una mano con mancuerna", v: YT("TKjLGhXGym8"), rx: "Cambiás de mano en cada ronda · 8–10 kg", in: "kg" },
+    { id: "lun.thr", n: "Sentadilla y press (thruster)", v: YT("19pK_ATHhDA"), rx: "5–6 kg cada mano", in: "kg" },
+    { n: "Burpees", v: YT("ldmueYwBkWw"), rx: "Peso corporal", alt: ["Sin alta: con paso atrás, sin salto", YT("wbKUAAVQ-Xg")] },
+    { n: "Mountain climbers", v: YT("A-3ouxT4mHA"), rx: "Peso corporal · cadera baja" } ] },
+  { title: "Explosivo B", fmt: "30\" / 10\" · 5 rondas", note: EXPL_NOTE(5), items: [
+    { id: "jue.sqfr", n: "Sentadilla con elevación frontal", v: YT("97c1T0390rk"), rx: "3–4 kg cada mano", in: "kg" },
+    { id: "jue.sqpr", n: "Sentadilla y press con una mancuerna", v: YT("LtXAqfzwFD0"), rx: "Cambiás de brazo en cada ronda · 6–8 kg", in: "kg" },
+    { id: "jue.combo", n: "Estocada atrás + press + peso muerto", v: YT("jeA85Pbk84A"), rx: "Al volver de la estocada, press arriba y bajás a peso muerto · 4–5 kg cada mano", in: "kg" },
+    { n: "Mountain climbers", v: YT("A-3ouxT4mHA"), rx: "Peso corporal" } ] },
+  { ...DOMINADA("lun."), items: DOMINADA("lun.").items.filter(it => it.id !== "lun.remo") } ] };
+
+const DAYS = [
+ { id: "lun", tab: "Lun", type: "sup", kicker: "Tren superior A", title: "Espalda y bíceps", sub: "Caminata, 6 ejercicios y abdominales · 1 h aprox.", blocks: [
+   WALK,
+   { title: "Fuerza", note: "Descansá 1 min 30 entre series. Los circuitos explosivos están en Extras, para los días con ganas.", items: [
+     { id: "lun.dom", n: "Dominada · el paso en el que estés", rx: "Elegí tu paso de «Camino a la dominada» (en Extras) · anotá seg o reps", in: "v", u: "seg/reps" },
+     { id: "lun.remo", n: "Remo sentada en polea", v: YT("nwdptbhYjTw"), rx: "3 × 10–12 · ref. 30 kg", in: "kr", min: 10, max: 12 },
+     { id: "lun.remo1", n: "Remo a una mano con mancuerna", rx: "3 × 10–12 por lado · apoyada en el banco", in: "kr", min: 10, max: 12 },
+     { id: "lun.face", n: "Jalón a la cara (face pull)", v: YT("1ObDzQE9cmI"), rx: "3 × 12–15 · ref. 35 kg", in: "kr", min: 12, max: 15 },
+     { id: "lun.curl", n: "Curl de bíceps en polea", rx: "3 × 10–12 · ref. 20 kg", in: "kr", min: 10, max: 12 },
+     { id: "jue.mart", n: "Curl martillo con mancuernas", rx: "3 × 10–12", in: "kr", min: 10, max: 12 } ] },
+   ABS ] },
+ { id: "mar", tab: "Mar", type: "pier", kicker: "Piernas A", title: "Glúteos e isquiotibiales", sub: "6 ejercicios + caminata · 1 h 10 aprox.", blocks: [
+   { title: "Entrada en calor", note: "Caminata lateral con banda (2 × 12 pasos por lado), puente de glúteo y 2 series livianas de hip thrust.", items: [] },
+   { title: "Fuerza", note: "Descansá 2 min en los dos primeros y 1 min en el resto.", items: [
+     { id: "mar.hip", n: "Hip thrust", rx: "4 × 8–10 · ref. 80 kg", in: "kr", min: 8, max: 10, bar: 1 },
+     { id: "mar.pm", n: "Peso muerto rumano", rx: "4 × 6–8 · ref. 50 kg · bajás con la cola atrás, rodillas apenas flexionadas", in: "kr", min: 6, max: 8, bar: 1 },
+     { id: "mar.bulg", n: "Búlgaras", rx: "3 × 8–10 por pierna · ref. 20 kg en total · la misma hasta el 14 de diciembre", in: "kr", min: 8, max: 10, alt: ["Cuando termine este bloque, la cambiás por estocada caminando o step-up"] },
+     { id: "mar.patada", n: "Patada de glúteo en polea", rx: "3 × 12–15 por pierna · tobillera en polea baja, pierna atrás sin arquear la espalda", in: "kr", min: 12, max: 15 },
+     { id: "vie.abd", n: "Abductora en máquina (abriendo piernas)", rx: "3 × 15–20 · torso apenas inclinado adelante, pausa de 1 seg abierta", in: "kr", min: 15, max: 20 },
+     { id: "mar.gem", n: "Gemelos de pie", rx: "3 × 12–15 · en máquina o en un escalón con mancuerna · arriba 1 seg, bajás hasta estirar", in: "kr", min: 12, max: 15 } ] },
+   { title: "Para cerrar", items: [ { n: "Caminata", rx: "20 min" } ] } ] },
+ { id: "mie", tab: "Mié", type: "card", kicker: "Cardio funcional", title: "3 bloques en movimiento", sub: "Pesos livianos que vas subiendo · 50–60 min", blocks: [
+   { title: "Bloque 1 · Con el step", fmt: "40\" / 20\" · 3 rondas", note: "Antes, 5 minutos de caminata y movilidad.", items: [
+     { n: "Burpee con flexión", v: YT("5FgajzJYr04"), rx: "Bajás, flexión, volvés y salto", alt: ["Sin alta: paso atrás, flexión y te parás sin saltar"] },
+     { n: "Toques de punta alternados en el step", v: YT("TvppoqEGlD8"), rx: "Rápido, una punta y la otra" },
+     { n: "Sentadilla y salto al banco", v: YT("TjkWNHyrKBU"), rx: "Pies a los costados, sentadilla y salto con los pies arriba", alt: ["Sin alta: subís caminando"] },
+     { n: "Toque adelante y estocada atrás", v: YT("WBtvrDaTxBQ"), rx: "Tocás el step con la punta y esa pierna va atrás" },
+     { n: "Saltitos a un pie en el step", v: YT("b_XQTGUGXq4"), rx: "Una pierna por ronda", alt: ["Sin alta: subida al step a una pierna"] } ] },
+   { title: "Bloque 2 · Combinados con mancuernas", fmt: "40\" / 20\" · 3 rondas", items: [
+     { id: "mie.lcurl", n: "Estocada atrás + curl", v: YT("LEUIFTaYTgg"), rx: "Paso atrás y, al volver arriba, curl de bíceps", in: "kg" },
+     { id: "mie.pmpress", n: "Peso muerto + press de hombros", v: YT("NmHHfxHNc4c"), rx: "Bajás hasta tocar el piso con las pesas y subís a press arriba", in: "kg" },
+     { id: "mie.sqlat", n: "Sentadilla con paso lateral", v: YT("Bk0WJn2W0M0"), rx: "Paso al costado y sentadilla, con las mancuernas a los hombros", in: "kg" },
+     { id: "mie.pm1", n: "Peso muerto a una pierna + press", v: YT("wmlCEKvfTY8"), rx: "Tocás el piso con la pesa y subís el brazo arriba; una pierna por ronda", in: "kg" } ] },
+   { title: "Bloque 3 · Core", fmt: "40\" / 20\" · 3 rondas", items: [
+     { id: "mie.latsq", n: "Sentadilla lateral alterna con pesas", v: YT("R9cq4u4wCU8"), rx: "A un lado y al otro", in: "kg" },
+     { id: "mie.diag", n: "Estocada con elevación diagonal", v: YT("Xr3NLD9Yv9c"), rx: "Desde la estocada, llevás la pesa de abajo hacia arriba en diagonal; un lado por ronda", in: "kg" },
+     { n: "Crunch con toque de puntas", v: YT("L9ZKFxiprIQ"), rx: "Piernas arriba · mentón metido" },
+     { n: "Abdominales bicicleta", v: YT("dYxamPVcKvk"), rx: "Sin tirar del cuello" } ] } ] },
+ { id: "jue", tab: "Jue", type: "sup", kicker: "Tren superior B", title: "Pecho y tríceps", sub: "Caminata, 6 ejercicios y abdominales · 1 h aprox.", blocks: [
+   WALK,
+   { title: "Fuerza", note: "Descansá 1 min 30 entre series. Los circuitos explosivos están en Extras, para los días con ganas.", items: [
+     { id: "jue.pecho", n: "Press de pecho en máquina", rx: "4 × 8–10 · anotá el primer peso", in: "kr", min: 8, max: 10 },
+     { id: "jue.incl", n: "Press inclinado con mancuernas", rx: "3 × 10–12 · banco a 30°", in: "kr", min: 10, max: 12 },
+     { id: "jue.aper", n: "Aperturas en máquina (pec deck)", rx: "3 × 12–15 · lento al abrir", in: "kr", min: 12, max: 15 },
+     { id: "jue.par", n: "Fondos en paralelas", rx: "3 × 6–10 · torso apenas inclinado · si no salen, asistidos en máquina o con banda, o negativas de 3–5 seg", in: "r", alt: ["Sin alta o si molesta el hombro: fondos en banco, 3 × 10–12"] },
+     { id: "jue.tri", n: "Extensión de tríceps en polea", rx: "3 × 10–12", in: "kr", min: 10, max: 12 },
+     { id: "jue.over", n: "Extensión de tríceps por encima de la cabeza", rx: "3 × 10–12 · una mancuerna con las dos manos, codos cerrados", in: "kr", min: 10, max: 12 } ] },
+   ABS_HANG ] },
+ { id: "vie", tab: "Vie", type: "pier", kicker: "Piernas B", title: "Cuádriceps y glúteos", sub: "5 ejercicios + caminata · 1 h aprox.", blocks: [
+   { title: "Entrada en calor", note: "Sentadilla sin peso, estocadas sin peso y 2 series livianas de sentadilla con barra.", items: [] },
+   { title: "Fuerza", note: "Descansá 2 min en los dos primeros y 1 min en el resto.", items: [
+     { id: "vie.sent", n: "Sentadilla con barra", rx: "4 × 6–8 · ref. 50 kg", in: "kr", min: 6, max: 8, bar: 1 },
+     { id: "vie.prensa", n: "Prensa de piernas", rx: "4 × 10–12 · anotá el primer peso", in: "kr", min: 10, max: 12 },
+     { id: "vie.ext", n: "Extensión de cuádriceps", rx: "3 × 12–15 · anotá el primer peso", in: "kr", min: 12, max: 15 },
+     { id: "mar.fem", n: "Curl femoral", rx: "3 × 10–12 · ref. 20 kg", in: "kr", min: 10, max: 12 },
+     { id: "vie.patlat", n: "Patada lateral de glúteo en polea", rx: "3 × 12–15 por pierna · de costado a la polea, pierna al costado sin girar la cadera", in: "kr", min: 12, max: 15 } ] },
+   { title: "Para cerrar", items: [ { n: "Caminata", rx: "20 min" } ] } ] },
+ { id: "sab", tab: "Sáb", type: "libre", kicker: "Libre en movimiento", title: "Moverte sin exigirte", sub: "45–60 min · las piernas descansan del viernes", free: [
+   "Cinta con inclinación: 40–45 min, 8–12% de inclinación, 4,5–5,5 km/h, sin agarrarte.",
+   "Caminata larga: 60 min a paso rápido, mejor al aire libre.",
+   "Bici o spinning: 40–45 min.",
+   "Una clase que te guste: funcional, baile, yoga.",
+   "Si un sábado no tenés ganas, no pasa nada: es el día más prescindible." ] },
+ { id: "dom", tab: "Dom", type: "libre", kicker: "Descanso", title: "Día libre", sub: "Recuperar también es parte del plan", free: [
+   "Si tenés ganas, una caminata tranquila.", "Dejá lista la comida de la semana: bandeja al horno, arroz y huevos duros." ] },
+];
+// Cosas de cada semana (se muestran en naranja) y cambios de día
+const EVENTS = { "2026-10-26": {
+  mar: "Evento todo el día: no vas al gimnasio. Los pasos del evento cuentan como entrenamiento.",
+  mie: "Hoy hacés Piernas A (pasa del martes). A la noche, la recibida de Juani: vas a sumar muchos pasos.",
+  sab: "Quiropráctica a la mañana: hoy no vas al gimnasio. Si te sentís bien, una caminata tranquila; si no, descansá. El funcional de esta semana se saltea." },
+  "2026-11-23": {
+  lun: "Hoy armaste tu propia rutina de piernas: quedó anotada tal cual.",
+  mar: "Hoy toca Pecho y tríceps (pasa del jueves).",
+  jue: "Hoy toca Espalda y bíceps (pasa del lunes).",
+  vie: "Hoy toca Piernas A: el lunes ya hiciste la de sentadilla." },
+  "2026-11-30": {
+  lun: "Hoy toca el cardio funcional (pasa del miércoles).",
+  mar: "Hoy toca Piernas B, la de sentadilla (pasa del viernes). Hiciste gemelos en lugar de extensión de cuádriceps.",
+  mie: "Hoy toca Pecho y tríceps (pasa del jueves).",
+  jue: "Hoy toca Piernas A, la de hip thrust (pasa del martes). La extensión de cuádriceps reemplaza a los gemelos, que ya hiciste el martes.",
+  vie: "Hoy toca Espalda y bíceps (pasa del lunes)." } };
+const SWAP = { "2026-10-26": { mar: "evento", mie: "mar", sab: "evento" }, "2026-11-23": { lun: "vie", mar: "jue", jue: "lun", vie: "mar" },
+  "2026-11-30": { lun: "mie", mar: "vie", mie: "jue", jue: "mar", vie: "lun" } };
+// One-off days: what she actually did when it didn't match a template
+const CUSTOM = { "2026-11-23.lun": { type: "pier", kicker: "Piernas", title: "Lo que hiciste hoy", sub: "Sentadilla, cuádriceps, step-up, isquios y glúteo", blocks: [
+  { title: "Fuerza", items: [
+    { id: "vie.sent", n: "Sentadilla con barra", rx: "4 × 6–8", in: "kr", min: 6, max: 8, bar: 1 },
+    { id: "vie.ext", n: "Extensión de cuádriceps", rx: "3 × 12–15", in: "kr", min: 12, max: 15 },
+    { id: "vie.step", n: "Step-up en polea baja", v: YT("pVGZkNVmb1k"), rx: "3 × 10 por pierna", in: "kr", min: 8, max: 10 },
+    { id: "lun.fem", n: "Curl femoral", rx: "3 × 10–12", in: "kr", min: 10, max: 12 },
+    { id: "lun.patada", n: "Patada de glúteo en polea", rx: "3 × 12–15 por pierna", in: "kr", min: 12, max: 15 } ] } ] } };
+// Swap one exercise for another on a given day, keeping the logging ids
+const SWAP_EX = (dayId, outId, inDayId, inId) => { const base = DAYS.find(d => d.id === dayId);
+  const inIt = DAYS.find(d => d.id === inDayId).blocks.flatMap(b => b.items).find(i => i.id === inId);
+  return { ...base, blocks: base.blocks.map(b => ({ ...b, items: b.items.map(i => i.id === outId ? inIt : i) })) }; };
+CUSTOM["2026-11-30.mar"] = SWAP_EX("vie", "vie.ext", "mar", "mar.gem");
+CUSTOM["2026-11-30.jue"] = SWAP_EX("mar", "mar.gem", "vie", "vie.ext");
+const TYPE = { sup: "var(--sup)", pier: "var(--pier)", card: "var(--card)", libre: "var(--libre)" };
+const TYPESOFT = { sup: "var(--sup-soft)", pier: "var(--pier-soft)", card: "var(--card-soft)", libre: "var(--libre-soft)" };
+
+let data = {}, db = null, week = null, day = null;
+const dirty = {}, writing = {}, timers = {};
+const fmt = n => n == null || n === "" ? "" : String(n).replace(".", ",");
+const num = v => { if (v === "" || v == null) return null; const x = parseFloat(String(v).replace(",", ".")); return isFinite(x) ? x : null; };
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function pickWeek() { const t = new Date().toISOString().slice(0,10); let i = 0; WEEKS.forEach((w,k) => { if (t >= w.id) i = k; }); return WEEKS[i].id; }
+function pickDay() { const d = new Date().getDay(); return DAYS[d === 0 ? 0 : d - 1].id; }
+function prevWeek(id) { const i = WEEKS.findIndex(w => w.id === id); return i > 0 ? WEEKS[i-1].id : null; }
+function val(w, id) { return ((data[w] || {}).v || {})[id] || null; }
+
+function status(it, e) {
+  if (!e || e.kg == null || e.reps == null || !it.max) return null;
+  if (WEEKS.find(w => w.id === week).deload) return { c: "same", t: "Semana de descarga" };
+  if (e.reps >= it.max) return { c: "ok", t: "Llegaste al tope: la próxima subí" };
+  if (e.reps < it.min) return { c: "warn", t: "Debajo del rango: repetí el peso" };
+  return { c: "same", t: "En rango: seguí con este peso" };
+}
+function plates(kg) { if (kg == null || kg < 20) return ""; const s = (kg - 20) / 2; return s === 0 ? "barra sola" : `barra + ${fmt(s)} kg por lado`; }
+
+function renderNav() {
+  const ws = document.getElementById("weeks"); ws.innerHTML = "";
+  WEEKS.forEach(w => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role","tab");
+    b.setAttribute("aria-selected", String(w.id === week));
+    b.innerHTML = `<span class="n">${w.n}</span><span class="d">${w.d}${w.deload ? " · descarga" : ""}</span>`;
+    b.onclick = () => { week = w.id; renderNav(); renderDay(); }; ws.appendChild(b); });
+  const ds = document.getElementById("days"); ds.innerHTML = "";
+  DAYS.forEach(d => { const b = document.createElement("button"); b.type = "button"; b.setAttribute("role","tab");
+    const eff = effDay(d.id); const ev = (EVENTS[week] || {})[d.id];
+    b.setAttribute("aria-selected", String(d.id === day)); b.setAttribute("aria-label", eff ? eff.kicker : "Evento");
+    b.innerHTML = `<span>${d.tab}</span><span class="dots"><span class="dot" style="background:${eff ? TYPE[eff.type] : "var(--line)"}"></span>${ev ? '<span class="evdot"></span>' : ""}</span>`;
+    b.onclick = () => { day = d.id; renderNav(); renderDay(); }; ds.appendChild(b); });
+  const xb = document.getElementById("extraBtn"); xb.setAttribute("aria-pressed", String(day === "extra"));
+  xb.onclick = () => { day = "extra"; renderNav(); renderDay(); };
+  document.getElementById("banner").innerHTML = week === "2026-10-26"
+    ? `<p class="banner"><b>Esta semana:</b> martes evento (sin gimnasio) · miércoles Piernas A y a la noche la recibida de Juani · sábado quiropráctica (sin gimnasio). Los días con punto naranja tienen algo especial.</p>` : "";
+}
+function effDay(id) {
+  if (id === "extra") return EXTRA;
+  if (CUSTOM[week + "." + id]) return CUSTOM[week + "." + id];
+  const s = (SWAP[week] || {})[id];
+  if (s === "evento") return null;
+  return DAYS.find(x => x.id === (s || id));
+}
+function habits(id) {
+  const a = val(week, id + ".agua") || {}, p = val(week, id + ".pasos") || {};
+  return `<div class="habits">
+    <label class="habit" for="${week}-${id}-agua"><span>2 litros de agua<small>Marcalo si llegaste</small></span>
+      <input type="checkbox" id="${week}-${id}-agua" data-id="${id}.agua" data-f="ok" ${a.ok ? "checked" : ""}></label>
+    <label class="habit" for="${week}-${id}-pasos"><span>Pasos<small>Del celular</small></span>
+      <input inputmode="numeric" autocomplete="off" id="${week}-${id}-pasos" data-id="${id}.pasos" data-f="val" placeholder="8000" value="${p.val != null ? p.val : ""}"></label>
+  </div>`;
+}
+
+function exRow(it) {
+  const e = it.id ? val(week, it.id) || {} : {};
+  const pw = prevWeek(week); const pe = it.id && pw ? val(pw, it.id) : null;
+  const name = it.v ? `<a href="${it.v}" target="_blank" rel="noopener">${esc(it.n)}</a>` : esc(it.n);
+  let alt = "";
+  if (it.alt) alt = `<div class="ex-alt">${it.alt[1] ? `<a href="${it.alt[1]}" target="_blank" rel="noopener">${esc(it.alt[0])} ▶</a>` : esc(it.alt[0])}</div>`;
+  let inputs = "";
+  const field = (f, label, mode) => `<label>${label}<input inputmode="${mode}" autocomplete="off" id="${week}-${it.id}-${f}" data-id="${it.id}" data-f="${f}" value="${fmt(e[f])}"></label>`;
+  if (it.in === "kr") inputs = field("kg","kg","decimal") + field("reps","reps","numeric");
+  else if (it.in === "kg") inputs = field("kg","kg","decimal");
+  else if (it.in === "r") inputs = field("reps","reps","numeric");
+  else if (it.in === "v") inputs = field("val", it.u, "numeric");
+  let foot = "";
+  if (it.id) {
+    const bits = [];
+    const st = status(it, e); if (st) bits.push(`<span class="chip ${st.c}">${st.t}</span>`);
+    if (it.bar && e.kg != null) { const p = plates(e.kg); if (p) bits.push(`<span>${p}</span>`); }
+    if (pe) { const s = [pe.kg != null ? fmt(pe.kg) + " kg" : "", pe.reps != null ? "× " + pe.reps : "", pe.val != null ? fmt(pe.val) + " " + (it.u || "") : ""].filter(Boolean).join(" ");
+      if (s) bits.push(`<span>Semana pasada: ${s}</span>`); }
+    foot = `<div class="foot" data-foot="${it.id}">${bits.join("")}</div>`;
+  }
+  return `<div class="ex"><div><div class="ex-name">${name}</div><div class="ex-rx">${esc(it.rx || "")}</div>${alt}</div><div class="inputs">${inputs}</div>${foot}</div>`;
+}
+
+function renderDay() {
+  const ev = (EVENTS[week] || {})[day];
+  const d = effDay(day) || { type: "libre", kicker: "Sin gimnasio", title: day === "sab" ? "Día de quiropráctica" : "Día de evento", sub: day === "sab" ? "Hoy toca descansar la espalda" : "Sin gimnasio: hoy los pasos son el entrenamiento" };
+  let h = `<section class="dayhead"><span class="kicker" style="color:${TYPE[d.type]}">${d.kicker}</span><h2>${d.title}</h2><p>${d.sub}</p></section>`;
+  if (ev) h += `<p class="ev"><b>Esta semana:</b> ${esc(ev)}</p>`;
+  if (day !== "extra") h += habits(day);
+  if (d.free) h += `<div class="block" style="background:${TYPESOFT[d.type]};border-color:transparent"><ul class="opts">${d.free.map(f => `<li>${esc(f)}</li>`).join("")}</ul></div>`;
+  (d.blocks || []).forEach(b => {
+    h += `<section class="block"><div class="block-h"><h3>${b.title}</h3>${b.fmt ? `<span class="fmt">${b.fmt}</span>` : ""}</div>`;
+    if (b.note) h += `<p class="note">${esc(b.note)}</p>`;
+    b.items.forEach(it => h += exRow(it));
+    h += `</section>`;
+  });
+  const v = document.getElementById("view"); v.innerHTML = h;
+  v.querySelectorAll("input").forEach(i => i.addEventListener(i.type === "checkbox" ? "change" : "input", onInput));
+}
+
+function findItem(id) { for (const d of [...DAYS, EXTRA, ...Object.values(CUSTOM)]) for (const b of d.blocks || []) for (const it of b.items) if (it.id === id) return it; }
+
+function onInput(ev) {
+  const i = ev.target, w = week, id = i.dataset.id, f = i.dataset.f;
+  const doc = data[w] = { v: { ...((data[w] || {}).v || {}) } };
+  const cur = { ...(doc.v[id] || {}) };
+  if (i.type === "checkbox") { if (i.checked) cur.ok = true; else delete cur.ok; }
+  else { const x = num(i.value); if (x == null) delete cur[f]; else cur[f] = x; }
+  doc.v[id] = cur;
+  const it = findItem(id); const footEl = document.querySelector(`[data-foot="${id}"]`);
+  if (footEl && it) { const st = status(it, cur); const old = footEl.querySelector(".chip"); if (old) old.remove();
+    if (st) footEl.insertAdjacentHTML("afterbegin", `<span class="chip ${st.c}">${st.t}</span>`); }
+  save(w);
+}
+function setSync(t) { document.getElementById("sync").textContent = t; }
+const LK = "gym.data.v1";
+function lsGet() { try { const s = localStorage.getItem(LK); return s ? JSON.parse(s) : {}; } catch { return {}; } }
+function save() {
+  try { localStorage.setItem(LK, JSON.stringify(data)); setSync("Guardado en el celu"); }
+  catch { setSync("No se pudo guardar"); const el = document.getElementById("err"); el.hidden = false; el.textContent = "No se pudo guardar en el celu. Revisá que Safari no esté en modo privado."; }
+}
+function bkMsg(t) { const m = document.getElementById("bkMsg"); m.hidden = false; m.textContent = t; }
+document.getElementById("exportBtn").onclick = async () => {
+  const name = "gym-respaldo-" + new Date().toISOString().slice(0,10) + ".json";
+  const blob = new Blob([JSON.stringify({ app: "gym", version: 1, data }, null, 1)], { type: "application/json" });
+  const file = new File([blob], name, { type: "application/json" });
+  try { if (navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: name }); bkMsg("Respaldo listo."); return; } } catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; document.body.appendChild(a); a.click(); a.remove();
+  bkMsg("Respaldo descargado.");
+};
+document.getElementById("importIn").onchange = async (ev) => {
+  const f = ev.target.files && ev.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()); const inc = j && j.data;
+    if (!inc || typeof inc !== "object") throw 0;
+    let n = 0;
+    for (const [w, doc] of Object.entries(inc)) {
+      if (!doc || typeof doc.v !== "object") continue;
+      data[w] = { v: { ...((data[w] || {}).v || {}), ...doc.v } }; n++;
+    }
+    save(); renderDay(); bkMsg(n ? `Listo: se cargaron ${n} semanas.` : "El archivo no tenía registros.");
+  } catch { bkMsg("Ese archivo no es un respaldo de la app."); }
+  ev.target.value = "";
+};
+
+data = lsGet();
+week = pickWeek(); day = pickDay();
+renderNav(); renderDay();
+if ("serviceWorker" in navigator) window.addEventListener("load", () => navigator.serviceWorker.register("sw.js").catch(() => {}));
+</script>
+
+</body></html>
